@@ -37,16 +37,24 @@ python .github/scripts/strip_location.py
 
 It removes only the location; the picture itself is untouched.
 
+## Music
+
+Put an `.mp3` (or `.m4a`/`.ogg`) in the `audio/` folder. It starts on the visitor's first tap
+(browsers don't allow sound before that), and the spinning record in the corner plays/pauses it.
+Several files play one after another. The title comes from the filename,
+e.g. `Artist - Song (Lyric Video).mp3` shows as "Artist – Song".
+
 ## Fun stuff on the page
 
-- 🎲 **surprise me** opens a random photo, 🔀 **shuffle** tosses the polaroids around.
+- The photos form a collage; hover one to pull it to the front, click to open it.
+- 🔀 **shuffle** re-throws the collage, 🎲 **surprise me** opens a random photo.
 - Double-click (or double-tap) a photo to heart it. Hearts are saved on that device.
 - Click the title letters or any empty space for confetti.
 
 ## Customising
 
-Change the title and tagline in `index.html`, colours at the top of `style.css`,
-and the floating emoji at the top of `script.js`.
+Change the title and the paragraph in `index.html`, colours at the top of `style.css`,
+and the floating emoji and border text at the top of `script.js`.
 
 ## One-time setup
 

@@ -1,10 +1,15 @@
 (() => {
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const FLOATY_EMOJI = ["💖", "💕", "🌸", "✨", "🧸", "🍼", "🦕", "🥬", "🎈", "⭐", "🌈", "🐣"];
+  const FLOATY_EMOJI = ["💖", "💕", "🌸", "✨", "🧸", "🍼", "🦕", "🥬", "🎈", "⭐", "🌈", "🐣", "🦋"];
   const LOVE_EMOJI = ["💖", "💕", "✨", "🌸", "💗"];
   const PARTY_EMOJI = ["🎉", "✨", "💖", "🎈", "⭐"];
   const TAPE_COLOURS = ["#ffd6e0", "#c9f0e6", "#fff1a8", "#d7e3ff", "#ffe0c2", "#e8d7ff"];
+  const DECO_KINDS = ["stripes", "dots", "pink", "checker", "red", "yellow", "blue", "grid", "zigzag"];
+  const BORDER_TEXT = [
+    ["SAYANGKU", false], ["A LITTLE ALBUM OF US", false], ["PERSONAL COLLAGE", false],
+    ["made with love", true],
+  ];
 
   const gallery = document.getElementById("gallery");
   const lb = document.getElementById("lightbox");
@@ -19,7 +24,7 @@
   const lbNext = lb.querySelector(".lb-next");
   const lbClose = lb.querySelector(".lb-close");
 
-  const albums = []; // { photos, grid, cards: Map<photo, element> }
+  const albums = []; // { photos (date order, for the viewer), order (collage order), box, pieces, decos }
   let current = null;
   let index = 0;
 
@@ -27,12 +32,21 @@
 
   const rand = (min, max) => min + Math.random() * (max - min);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text) node.textContent = text;
     return node;
+  }
+
+  function shuffleInPlace(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
   }
 
   function toDate(iso) {
@@ -65,23 +79,22 @@
     return [r.left + r.width / 2, r.top + r.height / 2];
   }
 
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
+    remove(key) { try { localStorage.removeItem(key); } catch { /* private mode */ } },
+  };
+
   // ---------- favourites (saved on this device) ----------
 
   const FAV_KEY = "sayangku:favourites";
   let favourites;
   try {
-    favourites = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+    favourites = new Set(JSON.parse(store.get(FAV_KEY) || "[]"));
   } catch {
     favourites = new Set();
   }
-
-  function saveFavourites() {
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify([...favourites]));
-    } catch {
-      /* private browsing etc. - hearts just won't persist */
-    }
-  }
+  const saveFavourites = () => store.set(FAV_KEY, JSON.stringify([...favourites]));
 
   // ---------- emoji bursts ----------
 
@@ -103,7 +116,22 @@
     }
   }
 
-  // ---------- header ----------
+  // ---------- page decoration ----------
+
+  function borderText() {
+    const unitLength = 330; // rough px length of one run of the text
+    const repeats = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight) / unitLength) + 1;
+    for (const run of document.querySelectorAll(".edge .run")) {
+      // Two identical halves, so sliding by 50% loops seamlessly.
+      for (let half = 0; half < 2; half++) {
+        for (let r = 0; r < repeats; r++) {
+          for (const [text, italic] of BORDER_TEXT) {
+            run.append(italic ? el("em", "", text) : document.createTextNode(text), document.createTextNode(" / "));
+          }
+        }
+      }
+    }
+  }
 
   function bouncyTitle() {
     const title = document.querySelector(".title");
@@ -119,8 +147,8 @@
         letter.animate(
           [
             { transform: "translateY(0) scale(1)" },
-            { transform: "translateY(-28px) scale(1.25, 0.85) rotate(-12deg)" },
-            { transform: "translateY(0) scale(0.9, 1.1)" },
+            { transform: "translateY(-28px) scale(1.2, 0.85) rotate(-10deg)" },
+            { transform: "translateY(0) scale(0.92, 1.08)" },
             { transform: "translateY(0) scale(1)" },
           ],
           { duration: 600, easing: "ease-out", composite: "add" }
@@ -138,35 +166,19 @@
   function floaties() {
     if (reduceMotion) return;
     const layer = document.querySelector(".floaties");
-    const count = innerWidth < 640 ? 9 : 16;
+    const count = innerWidth < 640 ? 9 : 15;
     for (let i = 0; i < count; i++) {
       const rise = rand(16, 30);
       const floaty = el("span", "floaty", pick(FLOATY_EMOJI));
-      floaty.style.left = `${rand(0, 100)}%`;
-      floaty.style.fontSize = `${rand(18, 36)}px`;
+      floaty.style.left = `${rand(2, 96)}%`;
+      floaty.style.fontSize = `${rand(20, 40)}px`;
       floaty.style.animationDuration = `${rise}s, ${rand(2.5, 5)}s`;
       floaty.style.animationDelay = `${-rand(0, rise)}s, 0s`;
       layer.append(floaty);
     }
   }
 
-  // ---------- the board ----------
-
-  const revealer =
-    "IntersectionObserver" in window
-      ? new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              const card = entry.target;
-              card.classList.add("in");
-              card.addEventListener("animationend", () => card.classList.add("landed"), { once: true });
-              revealer.unobserve(card);
-            }
-          },
-          { rootMargin: "0px 0px -40px 0px" }
-        )
-      : null;
+  // ---------- the collage ----------
 
   function showMessage(icon, title, detail) {
     const box = el("div", "message");
@@ -188,84 +200,160 @@
       const section = el("section", "album");
       if (album.name) section.append(el("h2", "album-title", album.name));
 
-      const state = { photos: [...album.photos], grid: el("div", "board"), cards: new Map() };
-      state.photos.forEach((photo, i) => {
-        const card = polaroid(photo, state, i);
-        state.cards.set(photo, card);
-        state.grid.append(card);
-        if (revealer) revealer.observe(card);
-        else card.classList.add("in");
+      const state = {
+        photos: album.photos,
+        order: shuffleInPlace([...album.photos]),
+        box: el("div", "collage"),
+        pieces: new Map(),
+        decos: [],
+      };
+
+      for (let i = 0; i < Math.min(9, 3 + state.photos.length); i++) {
+        const deco = el("span", `deco ${DECO_KINDS[i % DECO_KINDS.length]}`);
+        state.decos.push(deco);
+        state.box.append(deco);
+      }
+
+      state.order.forEach((photo, i) => {
+        const piece = makePiece(photo, state, i);
+        state.pieces.set(photo, piece);
+        state.box.append(piece);
       });
 
-      section.append(state.grid);
+      section.append(state.box);
       gallery.append(section);
       albums.push(state);
+      scatter(state);
+      layout(state);
     }
   }
 
-  function polaroid(photo, state, i) {
-    const card = el("button", "polaroid");
-    card.type = "button";
-    card.style.setProperty("--tilt", `${rand(-4, 4).toFixed(1)}deg`);
-    card.style.setProperty("--tape", pick(TAPE_COLOURS));
-    card.style.setProperty("--tape-tilt", `${rand(-9, 9).toFixed(1)}deg`);
-    card.style.setProperty("--delay", `${(i % 6) * 80}ms`);
-    card.classList.toggle("fav", favourites.has(photo.src));
+  // A jagged clip-path; some edges torn, some straight-ish.
+  function tornEdges(maxRough) {
+    const rough = () => (Math.random() < 0.55 ? maxRough : maxRough * 0.12);
+    const [top, right, bottom, left] = [rough(), rough(), rough(), rough()];
+    const steps = 16;
+    const points = [];
+    for (let i = 0; i < steps; i++) points.push([(i / steps) * 100, rand(0, top)]);
+    for (let i = 0; i < steps; i++) points.push([100 - rand(0, right), (i / steps) * 100]);
+    for (let i = 0; i < steps; i++) points.push([100 - (i / steps) * 100, 100 - rand(0, bottom)]);
+    for (let i = 0; i < steps; i++) points.push([rand(0, left), 100 - (i / steps) * 100]);
+    return `polygon(${points.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(",")})`;
+  }
+
+  function makePiece(photo, state, i) {
+    const piece = el("button", "piece");
+    piece.type = "button";
+    piece.style.setProperty("--delay", `${i * 70}ms`);
+    piece.classList.toggle("fav", favourites.has(photo.src));
 
     const label = photo.caption || shortDate(photo.date);
-    card.setAttribute("aria-label", label ? `Open photo: ${label}` : `Open photo ${i + 1}`);
+    piece.setAttribute("aria-label", label ? `Open photo: ${label}` : `Open photo ${i + 1}`);
 
-    const frame = el("span", "frame");
+    const paper = el("span", "paper");
     const img = new Image();
     img.alt = photo.caption || "";
-    img.loading = "lazy";
     img.decoding = "async";
     const done = () => img.classList.add("loaded");
     img.addEventListener("load", done, { once: true });
     img.addEventListener("error", done, { once: true });
     img.src = photo.thumb || photo.src;
-    frame.append(img);
+    paper.append(img);
 
-    card.append(frame, el("span", "label", label || pick(["💕", "✨", "🌸", "🥰"])), el("span", "sticker", "💖"));
+    piece.append(paper, el("span", "sticker", "💖"));
+    if (label) piece.append(el("span", "tag", label));
 
-    card.addEventListener("click", (e) => {
-      const [x, y] = e.detail === 0 ? centreOf(card) : [e.clientX, e.clientY];
+    piece.addEventListener("click", (e) => {
+      const [x, y] = e.detail === 0 ? centreOf(piece) : [e.clientX, e.clientY];
       burst(x, y, 8);
       openViewer(state, state.photos.indexOf(photo));
     });
-    return card;
+    return piece;
   }
+
+  // New random look for every piece (style, tilt, layering, wobble in its spot).
+  function scatter(state) {
+    state.order.forEach((photo) => {
+      const piece = state.pieces.get(photo);
+      const print = Math.random() < 0.5;
+      piece.classList.toggle("print", print);
+      piece.classList.toggle("taped", print && Math.random() < 0.6);
+      piece.style.setProperty("--torn", tornEdges(print ? 0.6 : 2.4));
+      piece.style.setProperty("--tilt", `${rand(-9, 9).toFixed(1)}deg`);
+      piece.style.setProperty("--z", String(Math.ceil(rand(1, 60))));
+      piece.style.setProperty("--tape", pick(TAPE_COLOURS));
+      piece.style.setProperty("--tape-tilt", `${rand(-10, 10).toFixed(1)}deg`);
+      piece.dataset.jx = rand(-1, 1);
+      piece.dataset.jy = rand(-1, 1);
+      piece.dataset.size = rand(1.15, 1.7);
+    });
+
+    for (const deco of state.decos) {
+      deco.style.left = `${rand(-4, 84)}%`;
+      deco.style.top = `${rand(-4, 76)}%`;
+      deco.style.width = `${rand(12, 26)}%`;
+      deco.style.setProperty("--tilt", `${rand(-30, 30).toFixed(0)}deg`);
+    }
+  }
+
+  // Place pieces on a loose grid, then let them overlap and wobble.
+  function layout(state) {
+    const n = state.order.length;
+    const W = state.box.clientWidth;
+    const small = W < 640;
+    const areaPerPhoto = small ? 30000 : 88000;
+    const H = Math.round(Math.max(small ? 460 : 520, (n * areaPerPhoto) / W));
+    state.box.style.height = `${H}px`;
+
+    const cols = Math.max(1, Math.round(Math.sqrt((n * W) / H)));
+    const rows = Math.ceil(n / cols);
+    const cellW = W / cols;
+    const cellH = H / rows;
+
+    state.order.forEach((photo, i) => {
+      const piece = state.pieces.get(photo);
+      const { jx, jy, size } = piece.dataset;
+      const row = Math.floor(i / cols);
+      const inRow = row === rows - 1 ? n - row * cols : cols;
+      const col = i % cols;
+      const rowOffset = (W - inRow * cellW) / 2; // centre a short last row
+
+      const ratio = photo.w && photo.h ? photo.w / photo.h : 0.8;
+      let w = Math.sqrt(cellW * cellH * size * ratio);
+      let h = w / ratio;
+      const fit = Math.min(1, (W * 0.62) / w, (H * 0.7) / h);
+      w *= fit;
+      h *= fit;
+
+      const cx = rowOffset + (col + 0.5) * cellW + jx * cellW * 0.22;
+      const cy = (row + 0.5) * cellH + jy * cellH * 0.22;
+      piece.style.width = `${Math.round(w)}px`;
+      piece.style.height = `${Math.round(h)}px`;
+      piece.style.left = `${Math.round(clamp(cx - w / 2, -w * 0.04, W - w * 0.96))}px`;
+      piece.style.top = `${Math.round(clamp(cy - h / 2, -h * 0.04, H - h * 0.96))}px`;
+    });
+  }
+
+  let resizeTimer;
+  addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => albums.forEach(layout), 150);
+  });
 
   // ---------- toolbar ----------
 
-  function shuffle(e) {
+  function reshuffle(e) {
     const button = e.currentTarget;
     restartAnimation(button, "spin");
     burst(...centreOf(button), 10, ["🔀", "✨", "🌀", "💫"]);
-
     for (const state of albums) {
-      const before = new Map([...state.cards].map(([p, card]) => [p, card.getBoundingClientRect()]));
-
-      for (let i = state.photos.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [state.photos[i], state.photos[j]] = [state.photos[j], state.photos[i]];
+      if (!reduceMotion) {
+        state.box.classList.add("moving");
+        setTimeout(() => state.box.classList.remove("moving"), 1000);
       }
-      state.photos.forEach((photo) => state.grid.append(state.cards.get(photo)));
-
-      for (const [photo, card] of state.cards) {
-        const tilt = `${rand(-4, 4).toFixed(1)}deg`;
-        card.style.setProperty("--tilt", tilt);
-        if (reduceMotion) continue;
-        const from = before.get(photo);
-        const to = card.getBoundingClientRect();
-        card.animate(
-          [
-            { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) rotate(${rand(-25, 25)}deg) scale(0.9)` },
-            { transform: `rotate(${tilt})` },
-          ],
-          { duration: rand(550, 850), easing: "cubic-bezier(0.34, 1.4, 0.64, 1)" }
-        );
-      }
+      shuffleInPlace(state.order);
+      scatter(state);
+      layout(state);
     }
   }
 
@@ -279,12 +367,12 @@
     setTimeout(() => openViewer(state, state.photos.indexOf(photo)), reduceMotion ? 0 : 300);
   }
 
-  document.getElementById("shuffle").addEventListener("click", shuffle);
+  document.getElementById("shuffle").addEventListener("click", reshuffle);
   document.getElementById("surprise").addEventListener("click", surprise);
 
   // Clicking empty space sprinkles a few hearts.
   document.addEventListener("click", (e) => {
-    if (lb.open || e.target.closest("button, a, .polaroid, .title")) return;
+    if (lb.open || e.target.closest("button, a, .title, .player")) return;
     burst(e.clientX, e.clientY, 6);
   });
 
@@ -356,7 +444,7 @@
     else favourites.delete(photo.src);
     saveFavourites();
     updateHeart(photo);
-    current.cards.get(photo)?.classList.toggle("fav", on);
+    current.pieces.get(photo)?.classList.toggle("fav", on);
   }
 
   lbHeart.addEventListener("click", () => {
@@ -401,8 +489,73 @@
     if (lb.open && current) sizeImage(current.photos[index]);
   });
 
+  // ---------- music ----------
+
+  function setupMusic(tracks) {
+    if (!tracks || !tracks.length) return;
+
+    const MUTE_KEY = "sayangku:music-off";
+    const player = document.querySelector(".player");
+    const record = player.querySelector(".record");
+    const title = player.querySelector(".np-title");
+    const audio = new Audio();
+    audio.preload = "none";
+    audio.loop = tracks.length === 1;
+
+    let track = 0;
+    const load = (i) => {
+      track = i;
+      audio.src = tracks[i].src;
+      title.textContent = tracks[i].title;
+    };
+    load(0);
+
+    const play = () => {
+      store.remove(MUTE_KEY);
+      player.classList.add("started");
+      audio.play().catch(() => player.classList.remove("started"));
+    };
+
+    const sync = () => {
+      const on = !audio.paused;
+      player.classList.toggle("playing", on);
+      record.setAttribute("aria-pressed", String(on));
+      record.setAttribute("aria-label", on ? `Pause ${tracks[track].title}` : `Play ${tracks[track].title}`);
+    };
+    audio.addEventListener("play", sync);
+    audio.addEventListener("pause", sync);
+    audio.addEventListener("ended", () => {
+      load((track + 1) % tracks.length);
+      audio.play().catch(() => {});
+    });
+
+    record.addEventListener("click", () => {
+      if (audio.paused) {
+        play();
+        burst(...centreOf(record), 8, ["🎵", "🎶", "💗", "✨"]);
+      } else {
+        audio.pause();
+        store.set(MUTE_KEY, "1"); // they turned it off - don't auto-start next visit
+      }
+    });
+
+    // Browsers only allow sound after a tap/click, so start on the first one -
+    // unless they switched the music off last time.
+    if (store.get(MUTE_KEY)) player.classList.add("started");
+    else {
+      document.addEventListener(
+        "click",
+        (e) => { if (!e.target.closest(".record") && audio.paused) play(); },
+        { once: true, capture: true }
+      );
+    }
+
+    player.hidden = false;
+  }
+
   // ---------- go ----------
 
+  borderText();
   bouncyTitle();
   floaties();
 
@@ -411,7 +564,10 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     })
-    .then(render)
+    .then((data) => {
+      render(data);
+      setupMusic(data.music);
+    })
     .catch(() => {
       showMessage(
         "🙈",

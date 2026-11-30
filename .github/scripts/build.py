@@ -3,6 +3,7 @@
 - Copies the page files.
 - Makes web-sized copies of everything in photos/ (a thumbnail and a large view).
   These are re-saved without metadata, so camera info and GPS never reach the site.
+- Copies any songs in audio/ (the page plays them).
 - Writes photos.json, which the page reads to know what to show.
 
 Subfolders of photos/ become separate albums. Filenames become captions:
@@ -24,6 +25,8 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 PHOTOS = ROOT / "photos"
+AUDIO = ROOT / "audio"
+AUDIO_EXTS = {".mp3", ".m4a", ".ogg", ".wav"}
 OUT = ROOT / "_site"
 PAGE_FILES = ["index.html", "style.css", "script.js"]
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
@@ -69,6 +72,25 @@ def camera_date(img):
     if isinstance(raw, str) and len(raw) >= 10:
         return parse_date(raw[0:4], raw[5:7], raw[8:10])
     return None
+
+
+def song_title(stem):
+    """'Ciarán - Houston (Lyric Video)' -> 'Ciarán – Houston'"""
+    junk = r"(?i)\s*[\(\[][^\)\]]*(lyric|official|video|audio|visuali[sz]er|hd|4k|remaster)[^\)\]]*[\)\]]"
+    title = re.sub(junk, "", stem)
+    return re.sub(r"\s+-\s+", " – ", title.replace("_", " ")).strip()
+
+
+def collect_music():
+    if not AUDIO.exists():
+        return []
+    tracks = []
+    for src in sorted(p for p in AUDIO.rglob("*") if p.suffix.lower() in AUDIO_EXTS):
+        dst = OUT / "audio" / src.relative_to(AUDIO)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        tracks.append({"src": url(dst), "title": song_title(src.stem)})
+    return tracks
 
 
 def album_title(folder_name):
@@ -142,12 +164,13 @@ def main():
         "albums": [
             {"name": album_title(name), "photos": photos}
             for name, photos in sorted(albums.items(), key=lambda kv: (kv[0] != "", kv[0].lower()))
-        ]
+        ],
+        "music": collect_music(),
     }
     (OUT / "photos.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
     total = sum(len(p) for p in albums.values())
-    print(f"Built {total} photo(s) in {len(albums)} album(s) -> {OUT}")
+    print(f"Built {total} photo(s) in {len(albums)} album(s), {len(manifest['music'])} song(s) -> {OUT}")
 
 
 if __name__ == "__main__":

@@ -4,28 +4,71 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sayangku</title>
-  <meta name="description" content="A little photo album.">
+  <meta name="description" content="A little album of us.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💗</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- running border text, like a poster frame -->
+  <div class="edge edge-top" aria-hidden="true"><div class="run"></div></div>
+  <div class="edge edge-right" aria-hidden="true"><div class="run"></div></div>
+  <div class="edge edge-bottom" aria-hidden="true"><div class="run"></div></div>
+  <div class="edge edge-left" aria-hidden="true"><div class="run"></div></div>
+
+  <!-- emoji that drift over everything -->
   <div class="floaties" aria-hidden="true"></div>
 
   <header class="site-header">
-    <h1 class="title">sayangku</h1>
-    <p class="tagline">a little album of us <span class="beat" aria-hidden="true">💗</span></p>
-    <div class="toolbar">
-      <button id="surprise" class="pill pill-pink" type="button"><span class="pill-icon">🎲</span> surprise me</button>
-      <button id="shuffle" class="pill pill-blue" type="button"><span class="pill-icon">🔀</span> shuffle</button>
+    <div class="header-row">
+      <span class="star" aria-hidden="true">✻</span>
+      <span class="kicker">a little album of us</span>
+      <span class="star" aria-hidden="true">✻</span>
     </div>
+    <h1 class="title">sayangku</h1>
   </header>
 
   <main id="gallery" aria-live="polite"></main>
 
-  <footer class="site-footer">made with <span class="beat" aria-hidden="true">💗</span><span class="visually-hidden">love</span></footer>
+  <section class="statement">
+    <div class="toolbar">
+      <button id="surprise" class="pill" type="button"><span class="pill-icon">🎲</span> surprise me</button>
+      <button id="shuffle" class="pill" type="button"><span class="pill-icon">🔀</span> shuffle</button>
+    </div>
+
+    <div class="stars-row" aria-hidden="true"><span class="star">✻</span><span class="star">✻</span></div>
+    <p class="blurb">
+      A little album of us. Midnight nose cams, a face-off with a t-rex,
+      rice everywhere, and all the little steps in between.
+    </p>
+
+    <div class="birds" aria-hidden="true">
+      <span class="bird">🐦</span>
+      <span class="beat">💗</span>
+      <span class="bird bird-flip">🐦</span>
+    </div>
+
+    <div class="rule" aria-hidden="true">
+      <span></span>
+      <svg viewBox="0 0 24 24"><path d="M12 0 C13 9 15 11 24 12 C15 13 13 15 12 24 C11 15 9 13 0 12 C9 11 11 9 12 0Z"/></svg>
+      <span></span>
+    </div>
+    <p class="footer-note">made with <span class="beat" aria-hidden="true">💗</span><span class="visually-hidden">love</span></p>
+  </section>
+
+  <!-- music -->
+  <div class="player" hidden>
+    <span class="player-hint">♪ tap anywhere for music</span>
+    <button class="record" type="button" aria-pressed="false" aria-label="Play music">
+      <span class="disc"></span>
+    </button>
+    <span class="now-playing">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="np-title"></span>
+    </span>
+  </div>
 
   <dialog id="lightbox" class="lightbox" aria-label="Photo viewer">
     <button class="lb-btn lb-close" type="button" aria-label="Close">&times;</button>
