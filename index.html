@@ -8,17 +8,17 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💗</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <!-- running border text, like a poster frame -->
+<body data-theme="home">
+  <!-- running border text, like a poster frame (changes with each course) -->
   <div class="edge edge-top" aria-hidden="true"><div class="run"></div></div>
   <div class="edge edge-right" aria-hidden="true"><div class="run"></div></div>
   <div class="edge edge-bottom" aria-hidden="true"><div class="run"></div></div>
   <div class="edge edge-left" aria-hidden="true"><div class="run"></div></div>
 
-  <!-- emoji that drift over everything -->
+  <!-- emoji that drift over everything (change with each course) -->
   <div class="floaties" aria-hidden="true"></div>
 
   <header class="site-header">
@@ -30,19 +30,40 @@
     <h1 class="title">sayangku</h1>
   </header>
 
-  <main id="gallery" aria-live="polite"></main>
+  <!-- the album menu, like a restaurant menu card -->
+  <nav class="menu" aria-label="Albums">
+    <div class="menu-card">
+      <p class="menu-kicker">~ table for us ~</p>
+      <h2 class="menu-title">Menu</h2>
+      <p class="menu-sub">tap a course to see it served</p>
+      <ul class="dishes"></ul>
+      <p class="menu-foot">all dishes served with love <span class="beat" aria-hidden="true">💗</span></p>
+    </div>
+  </nav>
+
+  <!-- the course being served -->
+  <main class="course">
+    <header class="course-head">
+      <p class="course-kicker">now serving</p>
+      <h2 class="course-name"></h2>
+      <p class="course-note"></p>
+      <div class="toolbar">
+        <button id="shuffle" class="pill" type="button"><span class="pill-icon">🔀</span> <span class="pill-label">next plate</span></button>
+        <button id="surprise" class="pill" type="button"><span class="pill-icon">🎲</span> surprise me</button>
+      </div>
+      <p class="course-count" aria-live="polite"></p>
+    </header>
+    <div id="gallery" class="stage"></div>
+  </main>
 
   <section class="statement">
-    <div class="toolbar">
-      <button id="surprise" class="pill" type="button"><span class="pill-icon">🎲</span> surprise me</button>
-      <button id="shuffle" class="pill" type="button"><span class="pill-icon">🔀</span> shuffle</button>
+    <div class="home-only">
+      <div class="stars-row" aria-hidden="true"><span class="star">✻</span><span class="star">✻</span></div>
+      <p class="blurb">
+        A little album of us. Midnight nose cams, a face-off with a t-rex,
+        rice everywhere, and all the little steps in between.
+      </p>
     </div>
-
-    <div class="stars-row" aria-hidden="true"><span class="star">✻</span><span class="star">✻</span></div>
-    <p class="blurb">
-      A little album of us. Midnight nose cams, a face-off with a t-rex,
-      rice everywhere, and all the little steps in between.
-    </p>
 
     <div class="birds" aria-hidden="true">
       <span class="bird">🐦</span>

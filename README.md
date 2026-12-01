@@ -22,6 +22,33 @@ A time after the date (`2024-02-14_093000 breakfast.jpg`) keeps same-day photos 
 **Albums:** subfolders become separate sections, e.g. `photos/bali trip/…`.
 A leading number like `01 bali trip` sets the order and is hidden from the title.
 
+**The menu:** albums are listed on a menu card under the title. Tapping one switches the page to
+that course without reloading: new colours, new border text and floating emoji, and the photos
+laid out in that course's own style. Each course has its own link (e.g. `…/#osaka`) and the
+browser's back button works.
+
+| Menu | Folder | Photos shown as |
+| --- | --- | --- |
+| chef's selection (home) | `photos/main/` (and loose photos) | torn-paper collage |
+| family malaysia | `photos/family_malaysia/` | polaroids pegged on a washing line |
+| osaka | `photos/osaka/` | photo-booth strips |
+| jakarta | `photos/jakarta/` | airmail postcards |
+| weebie | `photos/weebie/` | a sheet of stickers |
+| jija | `photos/jija/` | 35mm film strips |
+| mommy+daddy | `photos/mommyndaddy/` | a greeting card that opens |
+
+For the greeting card, name the cover photo `Front` and the inside photo `Inside`; any other photos
+in that folder sit below the card.
+
+**Plates:** big albums aren't shown all at once. Each course shows a random handful (a "plate"),
+and **🔀 next plate** swaps in the next handful from the same album, working through every photo
+before repeating. Opening a photo lets you flick through the whole album.
+
+Everything about the courses (names, folders, emoji, notes, layout, border text, floating emoji,
+the card's message) is in `MENU` at the top of `script.js`; colours are at the top of `style.css`.
+Courses with no photos yet say "coming soon". A folder that isn't in `MENU` still gets a line at the
+bottom of the menu.
+
 > iPhone `.HEIC` photos don't display in most browsers. Export them as JPG first
 > (on iPhone: Settings → Camera → Formats → Most Compatible).
 
@@ -46,8 +73,8 @@ e.g. `Artist - Song (Lyric Video).mp3` shows as "Artist – Song".
 
 ## Fun stuff on the page
 
-- The photos form a collage; hover one to pull it to the front, click to open it.
-- 🔀 **shuffle** re-throws the collage, 🎲 **surprise me** opens a random photo.
+- Click any photo to open it.
+- 🔀 **next plate** serves a new handful from the course you're on, 🎲 **surprise me** opens a random photo from it.
 - Double-click (or double-tap) a photo to heart it. Hearts are saved on that device.
 - Click the title letters or any empty space for confetti.
 

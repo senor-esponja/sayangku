@@ -1,18 +1,118 @@
 (() => {
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const FLOATY_EMOJI = ["💖", "💕", "🌸", "✨", "🧸", "🍼", "🦕", "🥬", "🎈", "⭐", "🌈", "🐣", "🦋"];
+  // ================= the menu =================
+  // Each course shows the photos in its folder in photos/ (e.g. photos/osaka/),
+  // with its own colours and its own way of laying out photos.
+  // The order here is the order on the menu.
+  //
+  //   folder   - the folder in photos/ it reads from
+  //   format   - collage | strips | clothesline | postcards | stickers | film | card
+  //   theme    - the colour scheme (see body[data-theme] in style.css)
+  //   border   - the text running round the edge of the page ([text, italic?])
+  //   floaties - the emoji that drift up the page
+  //   label    - short text printed on strips, film and postmarks
+
+  const HOME = {
+    slug: "",
+    name: "chef's selection",
+    folders: ["main", ""], // photos/main/ plus any loose photos in photos/
+    emoji: "🍽️",
+    note: "the house favourites",
+    format: "collage",
+    theme: "home",
+    border: [["SAYANGKU", false], ["A LITTLE ALBUM OF US", false], ["PERSONAL COLLAGE", false], ["made with love", true]],
+    floaties: ["💖", "💕", "🌸", "✨", "🧸", "🍼", "🦕", "🥬", "🎈", "⭐", "🌈", "🐣", "🦋"],
+  };
+
+  const MENU = [
+    {
+      name: "family malaysia",
+      folder: "family_malaysia",
+      emoji: "🍛",
+      note: "the big family table, served warm",
+      format: "clothesline",
+      theme: "malaysia",
+      border: [["FAMILY MALAYSIA", false], ["makan dulu", true], ["KELUARGA", false], ["selamat datang", true]],
+      floaties: ["🌺", "🍛", "🥥", "🌴", "🍌", "🧡", "🥭"],
+    },
+    {
+      name: "osaka",
+      folder: "osaka",
+      emoji: "🍜",
+      note: "noodles, neon & late nights",
+      format: "strips",
+      theme: "osaka",
+      label: "大阪 OSAKA",
+      border: [["大阪", false], ["OSAKA", false], ["くいだおれ", true], ["NEON NIGHTS", false], ["いただきます", true]],
+      floaties: ["🏮", "🍡", "🐙", "🌸", "⛩️", "🍜", "🦌", "🍣"],
+    },
+    {
+      name: "jakarta",
+      folder: "jakarta",
+      emoji: "🍢",
+      note: "served hot, with extra sambal",
+      format: "postcards",
+      theme: "jakarta",
+      greeting: "salam dari jakarta",
+      stamps: ["🌶️", "🛺", "🍢", "🥭", "🌴"],
+      border: [["JAKARTA", false], ["salam dari jakarta", true], ["AIR MAIL", false], ["PAR AVION", false]],
+      floaties: ["🌶️", "🛺", "🍢", "🌴", "🥭", "✈️", "🏝️"],
+    },
+    {
+      name: "weebie",
+      folder: "weebie",
+      emoji: "🧁",
+      note: "our sweetest little serving",
+      format: "stickers",
+      theme: "weebie",
+      border: [["WEEBIE", false], ["extra sprinkles", true], ["SWEET TREATS", false], ["handle with love", true]],
+      floaties: ["🧁", "🍓", "🐻", "🎀", "🌈", "🍭", "⭐", "🦄"],
+    },
+    {
+      name: "jija",
+      folder: "jija",
+      emoji: "🍡",
+      note: "a house favourite",
+      format: "film",
+      theme: "jija",
+      label: "JIJA 400",
+      border: [["JIJA", false], ["frame by frame", true], ["JIJA 400", false], ["developed with love", true]],
+      floaties: ["🎞️", "📷", "✨", "🌙", "💛", "🍡"],
+    },
+    {
+      name: "mommy+daddy",
+      folder: "mommyndaddy",
+      emoji: "🍷",
+      note: "a table for two",
+      format: "card", // the photo called "Front" is the cover, "Inside" is inside
+      theme: "mommy",
+      cover: "for mommy + daddy",
+      message: "a table for two,\nforever reserved.\n\nlove you always 💗",
+      border: [["MOMMY + DADDY", false], ["a table for two", true], ["RESERVED", false], ["forever & always", true]],
+      floaties: ["💌", "🌹", "🥂", "💞", "🕯️", "🍷", "💗"],
+    },
+  ];
+
   const LOVE_EMOJI = ["💖", "💕", "✨", "🌸", "💗"];
   const PARTY_EMOJI = ["🎉", "✨", "💖", "🎈", "⭐"];
   const TAPE_COLOURS = ["#ffd6e0", "#c9f0e6", "#fff1a8", "#d7e3ff", "#ffe0c2", "#e8d7ff"];
   const DECO_KINDS = ["stripes", "dots", "pink", "checker", "red", "yellow", "blue", "grid", "zigzag"];
-  const BORDER_TEXT = [
-    ["SAYANGKU", false], ["A LITTLE ALBUM OF US", false], ["PERSONAL COLLAGE", false],
-    ["made with love", true],
-  ];
+  const STICKER_SHAPES = ["circle", "squircle", "blob", "arch"];
 
-  const gallery = document.getElementById("gallery");
-  const lb = document.getElementById("lightbox");
+  const $ = (selector) => document.querySelector(selector);
+  const gallery = $("#gallery");
+  const dishList = $(".dishes");
+  const kicker = $(".kicker");
+  const courseHead = $(".course-head");
+  const courseName = $(".course-name");
+  const courseNote = $(".course-note");
+  const courseCount = $(".course-count");
+  const shuffleButton = $("#shuffle");
+  const surpriseButton = $("#surprise");
+  const homeOnly = $(".home-only");
+
+  const lb = $("#lightbox");
   const lbCard = lb.querySelector(".lb-card");
   const lbImg = lb.querySelector(".lb-img");
   const lbCaption = lb.querySelector(".lb-caption");
@@ -24,8 +124,11 @@
   const lbNext = lb.querySelector(".lb-next");
   const lbClose = lb.querySelector(".lb-close");
 
-  const albums = []; // { photos (date order, for the viewer), order (collage order), box, pieces, decos }
-  let current = null;
+  // One entry per course:
+  // { course, slug, format, photos (all, for the viewer), pool (what gets dealt), deck, pos, pieces, relayout }
+  const courses = [];
+  let active = null; // the course on screen
+  let current = null; // the course the viewer is showing
   let index = 0;
 
   // ---------- little helpers ----------
@@ -33,6 +136,7 @@
   const rand = (min, max) => min + Math.random() * (max - min);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  const narrow = () => innerWidth < 640;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -47,6 +151,12 @@
       [list[i], list[j]] = [list[j], list[i]];
     }
     return list;
+  }
+
+  function chunk(list, size) {
+    const out = [];
+    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
   }
 
   function toDate(iso) {
@@ -68,6 +178,15 @@
       : "";
   }
 
+  function dottedDate(iso) {
+    const date = toDate(iso);
+    if (!date) return "";
+    const two = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}.${two(date.getMonth() + 1)}.${two(date.getDate())}`;
+  }
+
+  const captionOf = (photo) => photo.caption || shortDate(photo.date);
+
   function restartAnimation(node, className) {
     node.classList.remove(className);
     void node.offsetWidth; // force a reflow so the animation plays again
@@ -78,6 +197,12 @@
     const r = node.getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
   }
+
+  // "mommy+daddy" -> "mommy-daddy", "family_malaysia" -> "family-malaysia"
+  const slugify = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slugOf = (course) => course.slug ?? slugify(course.folder);
+  const folderSlugs = (course) => (course.folders || [course.folder]).map(slugify);
+  const slugFromLocation = () => location.hash.slice(1).toLowerCase();
 
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
@@ -116,16 +241,18 @@
     }
   }
 
-  // ---------- page decoration ----------
+  // ---------- page decoration (changes with each course) ----------
 
-  function borderText() {
-    const unitLength = 330; // rough px length of one run of the text
-    const repeats = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight) / unitLength) + 1;
+  function borderText(lines) {
+    const unitLength = lines.reduce((sum, [text]) => sum + text.length + 3, 0) * 8; // rough px
+    const longest = Math.max(screen.width, screen.height, innerWidth, innerHeight);
+    const repeats = Math.ceil(longest / unitLength) + 1;
     for (const run of document.querySelectorAll(".edge .run")) {
+      run.replaceChildren();
       // Two identical halves, so sliding by 50% loops seamlessly.
       for (let half = 0; half < 2; half++) {
         for (let r = 0; r < repeats; r++) {
-          for (const [text, italic] of BORDER_TEXT) {
+          for (const [text, italic] of lines) {
             run.append(italic ? el("em", "", text) : document.createTextNode(text), document.createTextNode(" / "));
           }
         }
@@ -134,7 +261,7 @@
   }
 
   function bouncyTitle() {
-    const title = document.querySelector(".title");
+    const title = $(".title");
     const text = title.textContent.trim();
     title.setAttribute("aria-label", text);
     title.textContent = "";
@@ -163,13 +290,14 @@
     });
   }
 
-  function floaties() {
+  function floaties(emoji) {
+    const layer = $(".floaties");
+    layer.replaceChildren();
     if (reduceMotion) return;
-    const layer = document.querySelector(".floaties");
-    const count = innerWidth < 640 ? 9 : 15;
+    const count = narrow() ? 9 : 15;
     for (let i = 0; i < count; i++) {
       const rise = rand(16, 30);
-      const floaty = el("span", "floaty", pick(FLOATY_EMOJI));
+      const floaty = el("span", "floaty", pick(emoji));
       floaty.style.left = `${rand(2, 96)}%`;
       floaty.style.fontSize = `${rand(20, 40)}px`;
       floaty.style.animationDuration = `${rise}s, ${rand(2.5, 5)}s`;
@@ -178,57 +306,193 @@
     }
   }
 
-  // ---------- the collage ----------
-
-  function showMessage(icon, title, detail) {
-    const box = el("div", "message");
-    box.append(el("span", "big", icon), el("strong", "", title));
-    const p = el("p");
-    p.innerHTML = detail;
-    box.append(p);
-    gallery.replaceChildren(box);
+  let themed = null;
+  function applyTheme(course) {
+    if (themed === course) return;
+    themed = course;
+    document.body.dataset.theme = course.theme || "home";
+    borderText(course.border || HOME.border);
+    floaties(course.floaties || HOME.floaties);
+    const home = slugOf(course) === "";
+    kicker.textContent = home ? "a little album of us" : `now serving · ${course.name}`;
+    document.title = home ? "sayangku" : `${course.name} · sayangku`;
+    homeOnly.hidden = !home;
   }
 
-  function render(data) {
-    const filled = (data.albums || []).filter((a) => a.photos && a.photos.length);
-    if (!filled.length) {
-      showMessage("📷", "No photos yet", "Add some pictures to the <code>photos/</code> folder and push.");
-      return;
-    }
+  // ---------- the menu ----------
 
-    for (const album of filled) {
-      const section = el("section", "album");
-      if (album.name) section.append(el("h2", "album-title", album.name));
+  const dishLinks = new Map();
 
-      const state = {
-        photos: album.photos,
-        order: shuffleInPlace([...album.photos]),
-        box: el("div", "collage"),
-        pieces: new Map(),
-        decos: [],
-      };
-
-      for (let i = 0; i < Math.min(9, 3 + state.photos.length); i++) {
-        const deco = el("span", `deco ${DECO_KINDS[i % DECO_KINDS.length]}`);
-        state.decos.push(deco);
-        state.box.append(deco);
-      }
-
-      state.order.forEach((photo, i) => {
-        const piece = makePiece(photo, state, i);
-        state.pieces.set(photo, piece);
-        state.box.append(piece);
+  function buildMenu() {
+    dishList.replaceChildren();
+    dishLinks.clear();
+    for (const state of courses) {
+      const { course, slug } = state;
+      const count = state.photos.length;
+      const link = el("a", `dish${count ? "" : " soon"}`);
+      link.href = slug ? `#${slug}` : location.pathname + location.search;
+      link.append(
+        el("span", "dish-emoji", course.emoji),
+        el("span", "dish-name", course.name),
+        el("span", "dish-dots"),
+        el("span", "dish-price", count ? `${count} pic${count === 1 ? "" : "s"}` : "coming soon"),
+      );
+      if (course.note) link.append(el("span", "dish-note", course.note));
+      link.setAttribute("aria-label", `${course.name}, ${count ? `${count} photos` : "coming soon"}`);
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const from = e.detail === 0 ? centreOf(link) : [e.clientX, e.clientY];
+        burst(...from, 8, [course.emoji, "✨", "💗"]);
+        if (state === active) {
+          courseHead.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+          return;
+        }
+        history.pushState(null, "", link.href);
+        serve(slug, { animate: true, from, scroll: true });
       });
 
-      section.append(state.box);
-      gallery.append(section);
-      albums.push(state);
-      scatter(state);
-      layout(state);
+      const item = el("li");
+      item.append(link);
+      dishList.append(item);
+      dishLinks.set(slug, link);
     }
   }
 
-  // A jagged clip-path; some edges torn, some straight-ish.
+  // Switch course: new theme, new heading, a fresh plate of photos. No page load.
+  function serve(slug, { animate = false, from = null, scroll = false } = {}) {
+    const state = courses.find((s) => s.slug === slug) || courses[0];
+
+    const update = () => {
+      active = state;
+      applyTheme(state.course);
+      courseName.textContent = state.course.name;
+      courseNote.textContent = state.course.note || "";
+      for (const [key, link] of dishLinks) {
+        if (key === state.slug) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      plate(state, false);
+      if (scroll) courseHead.scrollIntoView({ block: "start" });
+    };
+
+    if (animate && !reduceMotion && document.startViewTransition) {
+      // The new course opens out in a circle from wherever was tapped.
+      const [x, y] = from || [innerWidth / 2, innerHeight / 2];
+      document.documentElement.style.setProperty("--vx", `${Math.round(x)}px`);
+      document.documentElement.style.setProperty("--vy", `${Math.round(y)}px`);
+      document.startViewTransition(update);
+    } else {
+      update();
+    }
+  }
+
+  // Back/forward buttons and typed-in #links.
+  const followLocation = () => {
+    const slug = slugFromLocation();
+    if (active && slug !== active.slug) serve(slug, { animate: true });
+  };
+  addEventListener("popstate", followLocation);
+  addEventListener("hashchange", followLocation);
+
+  // ---------- dealing a plate ----------
+
+  // Each course has a shuffled deck. Every plate takes the next few photos,
+  // so "next plate" works through the whole album before anything repeats.
+  function deal(state) {
+    const size = Math.min(state.format.size(), state.pool.length);
+    const set = [];
+    let guard = 0;
+    while (set.length < size && guard++ < 1000) {
+      if (state.pos >= state.deck.length) {
+        state.deck = shuffleInPlace([...state.pool]);
+        state.pos = 0;
+      }
+      const photo = state.deck[state.pos++];
+      if (!set.includes(photo)) set.push(photo);
+    }
+    return set;
+  }
+
+  let plateToken = 0;
+  function plate(state, clearFirst) {
+    const token = ++plateToken;
+    const draw = () => {
+      if (token !== plateToken) return; // they've moved on
+      gallery.classList.remove("clearing");
+      gallery.replaceChildren();
+      gallery.dataset.format = state.course.format;
+      state.pieces = new Map();
+      state.relayout = null;
+
+      if (!state.photos.length) {
+        kitchenNote(state.course);
+        courseCount.textContent = "";
+        shuffleButton.hidden = surpriseButton.hidden = true;
+        return;
+      }
+
+      const set = deal(state);
+      state.format.render(gallery, set, state);
+
+      const more = state.pool.length > set.length;
+      shuffleButton.hidden = state.pool.length < 2;
+      shuffleButton.querySelector(".pill-label").textContent = more ? "next plate" : "shuffle";
+      surpriseButton.hidden = false;
+      courseCount.textContent = more
+        ? `${set.length} of ${state.pool.length} on this plate · ${state.photos.length} in the album`
+        : `${state.photos.length} photo${state.photos.length === 1 ? "" : "s"}`;
+    };
+
+    if (clearFirst && !reduceMotion && gallery.children.length) {
+      gallery.classList.add("clearing");
+      setTimeout(draw, 320);
+    } else {
+      draw();
+    }
+  }
+
+  function kitchenNote(course) {
+    const box = el("div", "message kitchen");
+    box.append(
+      el("span", "big", "👩‍🍳"),
+      el("strong", "", `${course.name} is still cooking`),
+      el("p", "", `Put photos in photos/${course.folder ?? "main"}/ and they'll be served here.`),
+    );
+    gallery.append(box);
+  }
+
+  // A photo you can click to open in the viewer.
+  function photoButton(photo, state, i, className) {
+    const button = el("button", `photo ${className}`);
+    button.type = "button";
+    button.style.setProperty("--i", i);
+    button.classList.toggle("fav", favourites.has(photo.src));
+    const label = captionOf(photo);
+    button.setAttribute("aria-label", label ? `Open photo: ${label}` : `Open photo ${i + 1}`);
+
+    const frame = el("span", "frame");
+    const img = new Image();
+    img.alt = "";
+    img.decoding = "async";
+    const done = () => img.classList.add("loaded");
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+    img.src = photo.thumb || photo.src;
+    frame.append(img);
+    button.append(frame, el("span", "fav-mark", "💖"));
+
+    button.addEventListener("click", (e) => {
+      const [x, y] = e.detail === 0 ? centreOf(button) : [e.clientX, e.clientY];
+      burst(x, y, 8);
+      openViewer(state, state.photos.indexOf(photo));
+    });
+    state.pieces.set(photo, button);
+    return button;
+  }
+
+  // ---------- formats ----------
+
+  // home: torn-paper collage
   function tornEdges(maxRough) {
     const rough = () => (Math.random() < 0.55 ? maxRough : maxRough * 0.12);
     const [top, right, bottom, left] = [rough(), rough(), rough(), rough()];
@@ -241,40 +505,19 @@
     return `polygon(${points.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(",")})`;
   }
 
-  function makePiece(photo, state, i) {
-    const piece = el("button", "piece");
-    piece.type = "button";
-    piece.style.setProperty("--delay", `${i * 70}ms`);
-    piece.classList.toggle("fav", favourites.has(photo.src));
+  function renderCollage(stage, set, state) {
+    const box = el("div", "collage");
+    for (let i = 0; i < Math.min(9, 3 + set.length); i++) {
+      const deco = el("span", `deco ${DECO_KINDS[i % DECO_KINDS.length]}`);
+      deco.style.left = `${rand(-4, 84)}%`;
+      deco.style.top = `${rand(-4, 76)}%`;
+      deco.style.width = `${rand(12, 26)}%`;
+      deco.style.setProperty("--tilt", `${rand(-30, 30).toFixed(0)}deg`);
+      box.append(deco);
+    }
 
-    const label = photo.caption || shortDate(photo.date);
-    piece.setAttribute("aria-label", label ? `Open photo: ${label}` : `Open photo ${i + 1}`);
-
-    const paper = el("span", "paper");
-    const img = new Image();
-    img.alt = photo.caption || "";
-    img.decoding = "async";
-    const done = () => img.classList.add("loaded");
-    img.addEventListener("load", done, { once: true });
-    img.addEventListener("error", done, { once: true });
-    img.src = photo.thumb || photo.src;
-    paper.append(img);
-
-    piece.append(paper, el("span", "sticker", "💖"));
-    if (label) piece.append(el("span", "tag", label));
-
-    piece.addEventListener("click", (e) => {
-      const [x, y] = e.detail === 0 ? centreOf(piece) : [e.clientX, e.clientY];
-      burst(x, y, 8);
-      openViewer(state, state.photos.indexOf(photo));
-    });
-    return piece;
-  }
-
-  // New random look for every piece (style, tilt, layering, wobble in its spot).
-  function scatter(state) {
-    state.order.forEach((photo) => {
-      const piece = state.pieces.get(photo);
+    const items = set.map((photo, i) => {
+      const piece = photoButton(photo, state, i, "piece");
       const print = Math.random() < 0.5;
       piece.classList.toggle("print", print);
       piece.classList.toggle("taped", print && Math.random() < 0.6);
@@ -283,36 +526,32 @@
       piece.style.setProperty("--z", String(Math.ceil(rand(1, 60))));
       piece.style.setProperty("--tape", pick(TAPE_COLOURS));
       piece.style.setProperty("--tape-tilt", `${rand(-10, 10).toFixed(1)}deg`);
-      piece.dataset.jx = rand(-1, 1);
-      piece.dataset.jy = rand(-1, 1);
-      piece.dataset.size = rand(1.15, 1.7);
+      const label = captionOf(photo);
+      if (label) piece.append(el("span", "tag", label));
+      box.append(piece);
+      return { photo, piece, jx: rand(-1, 1), jy: rand(-1, 1), size: rand(1.15, 1.7) };
     });
 
-    for (const deco of state.decos) {
-      deco.style.left = `${rand(-4, 84)}%`;
-      deco.style.top = `${rand(-4, 76)}%`;
-      deco.style.width = `${rand(12, 26)}%`;
-      deco.style.setProperty("--tilt", `${rand(-30, 30).toFixed(0)}deg`);
-    }
+    stage.append(box);
+    state.relayout = () => layoutCollage(box, items);
+    state.relayout();
   }
 
   // Place pieces on a loose grid, then let them overlap and wobble.
-  function layout(state) {
-    const n = state.order.length;
-    const W = state.box.clientWidth;
+  function layoutCollage(box, items) {
+    const n = items.length;
+    const W = box.clientWidth;
     const small = W < 640;
     const areaPerPhoto = small ? 30000 : 88000;
     const H = Math.round(Math.max(small ? 460 : 520, (n * areaPerPhoto) / W));
-    state.box.style.height = `${H}px`;
+    box.style.height = `${H}px`;
 
     const cols = Math.max(1, Math.round(Math.sqrt((n * W) / H)));
     const rows = Math.ceil(n / cols);
     const cellW = W / cols;
     const cellH = H / rows;
 
-    state.order.forEach((photo, i) => {
-      const piece = state.pieces.get(photo);
-      const { jx, jy, size } = piece.dataset;
+    items.forEach(({ photo, piece, jx, jy, size }, i) => {
       const row = Math.floor(i / cols);
       const inRow = row === rows - 1 ? n - row * cols : cols;
       const col = i % cols;
@@ -334,41 +573,201 @@
     });
   }
 
+  // osaka: photo-booth strips, three shots each
+  function renderStrips(stage, set, state) {
+    const wrap = el("div", "strips");
+    chunk(set, 3).forEach((group, s) => {
+      const strip = el("div", "strip");
+      strip.style.setProperty("--i", s);
+      strip.style.setProperty("--tilt", `${rand(-5, 5).toFixed(1)}deg`);
+      group.forEach((photo, j) => strip.append(photoButton(photo, state, s * 3 + j, "booth")));
+      const label = state.course.label || state.course.name.toUpperCase();
+      const date = dottedDate(group[0].date);
+      strip.append(el("span", "strip-foot", date ? `${label} ✿ ${date}` : label));
+      wrap.append(strip);
+    });
+    stage.append(wrap);
+  }
+
+  // family malaysia: polaroids pegged on a washing line
+  function renderClothesline(stage, set, state) {
+    const wrap = el("div", "clothesline");
+    const perLine = narrow() ? 3 : 5;
+    chunk(set, perLine).forEach((group, l) => {
+      const line = el("div", "line");
+      line.insertAdjacentHTML(
+        "afterbegin",
+        '<svg class="rope" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q50 44 100 4"/></svg>'
+      );
+      group.forEach((photo, j) => {
+        const polaroid = photoButton(photo, state, l * perLine + j, "polaroid");
+        polaroid.append(el("span", "polaroid-caption", captionOf(photo) || " "));
+        const t = (j + 0.5) / group.length; // where along the rope it hangs
+        polaroid.style.setProperty("--sag", `${(4 + 80 * t * (1 - t)).toFixed(1)}px`);
+        polaroid.style.setProperty("--tilt", `${rand(-6, 6).toFixed(1)}deg`);
+        line.append(polaroid);
+      });
+      wrap.append(line);
+    });
+    stage.append(wrap);
+  }
+
+  // jakarta: airmail postcards with stamps and postmarks
+  function renderPostcards(stage, set, state) {
+    const { course } = state;
+    const wrap = el("div", "postcards");
+    set.forEach((photo, i) => {
+      const card = photoButton(photo, state, i, "postcard");
+      card.style.setProperty("--tilt", `${rand(-3, 3).toFixed(1)}deg`);
+      const stamp = el("span", "stamp");
+      stamp.append(el("span", "stamp-art", pick(course.stamps || course.floaties || ["💌"])));
+      const postmark = el("span", "postmark");
+      postmark.append(el("b", "", (course.label || course.name).toUpperCase()), el("small", "", dottedDate(photo.date)));
+      card.append(stamp, postmark, el("span", "postcard-foot", photo.caption || course.greeting || `greetings from ${course.name}`));
+      wrap.append(card);
+    });
+    stage.append(wrap);
+  }
+
+  // weebie: a sheet of die-cut stickers
+  function renderStickers(stage, set, state) {
+    const sheet = el("div", "sticker-sheet");
+    set.forEach((photo, i) => {
+      const sticker = photoButton(photo, state, i, `decal ${pick(STICKER_SHAPES)}`);
+      sticker.style.setProperty("--tilt", `${rand(-12, 12).toFixed(1)}deg`);
+      sticker.style.setProperty("--nx", `${rand(-8, 8).toFixed(0)}px`);
+      sticker.style.setProperty("--ny", `${rand(-8, 8).toFixed(0)}px`);
+      sheet.append(sticker);
+    });
+    stage.append(sheet);
+  }
+
+  // jija: strips of 35mm film
+  function renderFilm(stage, set, state) {
+    const wrap = el("div", "film");
+    const perStrip = narrow() ? 2 : 4;
+    let frameNo = Math.floor(rand(1, 20));
+    chunk(set, perStrip).forEach((group, s) => {
+      const strip = el("div", "filmstrip");
+      strip.style.setProperty("--i", s);
+      strip.style.setProperty("--cols", perStrip);
+      strip.style.setProperty("--tilt", `${((s % 2 ? 1 : -1) * rand(0.4, 1.4)).toFixed(2)}deg`);
+      strip.append(el("span", "film-label", state.course.label || state.course.name.toUpperCase()));
+      group.forEach((photo, j) => {
+        const frame = photoButton(photo, state, s * perStrip + j, "negative");
+        frame.dataset.n = `${frameNo}  ▸ ${frameNo}A`;
+        frameNo++;
+        strip.append(frame);
+      });
+      wrap.append(strip);
+    });
+    stage.append(wrap);
+  }
+
+  // mommy+daddy: a greeting card that opens. Any other photos sit below it.
+  function cardFaces(photos) {
+    const named = (re) => photos.find((p) => re.test(p.caption || decodeURIComponent(p.src.split("/").pop())));
+    const front = named(/^front/i) || photos[0];
+    const inside = named(/^inside/i) || photos.find((p) => p !== front);
+    return [front, inside];
+  }
+
+  function renderCard(stage, set, state) {
+    const { course } = state;
+    const [front, inside] = cardFaces(state.photos);
+
+    const greeting = el("div", "greeting");
+    const card = el("div", "gcard");
+
+    const right = el("div", "g-page g-inside");
+    if (inside) right.append(photoButton(inside, state, 1, "g-photo"));
+    else right.append(el("span", "g-message", course.message || ""));
+
+    const cover = el("button", "g-cover");
+    cover.type = "button";
+    const frontFace = el("span", "g-face g-front");
+    const frontPhoto = el("span", "g-front-photo");
+    const img = new Image();
+    img.alt = "";
+    img.src = front.thumb || front.src;
+    frontPhoto.append(img);
+    frontFace.append(frontPhoto, el("span", "g-front-text", course.cover || `for ${course.name}`));
+    const backFace = el("span", "g-face g-back");
+    backFace.append(el("span", "g-message", inside ? course.message || "" : ""));
+    cover.append(frontFace, backFace);
+    card.append(right, cover);
+
+    const toggle = el("button", "pill g-toggle");
+    toggle.type = "button";
+    const setOpen = (open, celebrate) => {
+      greeting.classList.toggle("open", open);
+      toggle.textContent = open ? "💌 close the card" : "💌 open the card";
+      cover.setAttribute("aria-label", open ? "Close the card" : "Open the card");
+      cover.setAttribute("aria-expanded", String(open));
+      if (open && celebrate) setTimeout(() => burst(...centreOf(card), 16, ["💌", "💗", "✨", "🌹"]), reduceMotion ? 0 : 500);
+    };
+    const flip = () => setOpen(!greeting.classList.contains("open"), true);
+    cover.addEventListener("click", flip);
+    toggle.addEventListener("click", flip);
+    setOpen(false, false);
+
+    greeting.append(card, toggle);
+    stage.append(greeting);
+
+    if (set.length) {
+      const extras = el("div", "card-extras");
+      set.forEach((photo, i) => {
+        const polaroid = photoButton(photo, state, i + 2, "polaroid loose");
+        polaroid.append(el("span", "polaroid-caption", captionOf(photo) || " "));
+        polaroid.style.setProperty("--tilt", `${rand(-7, 7).toFixed(1)}deg`);
+        polaroid.style.setProperty("--sag", "0px");
+        extras.append(polaroid);
+      });
+      stage.append(extras);
+    }
+  }
+
+  // size: how many photos are on one plate
+  const FORMATS = {
+    collage: { size: () => (narrow() ? 8 : 12), render: renderCollage },
+    strips: { size: () => (narrow() ? 6 : 12), render: renderStrips },
+    clothesline: { size: () => (narrow() ? 6 : 10), render: renderClothesline },
+    postcards: { size: () => (narrow() ? 4 : 6), render: renderPostcards },
+    stickers: { size: () => (narrow() ? 9 : 12), render: renderStickers },
+    film: { size: () => (narrow() ? 6 : 12), render: renderFilm },
+    card: {
+      size: () => (narrow() ? 4 : 6),
+      render: renderCard,
+      pool: (photos) => {
+        const faces = cardFaces(photos);
+        return photos.filter((p) => !faces.includes(p));
+      },
+    },
+  };
+
   let resizeTimer;
   addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => albums.forEach(layout), 150);
+    resizeTimer = setTimeout(() => active?.relayout?.(), 150);
   });
 
   // ---------- toolbar ----------
 
-  function reshuffle(e) {
-    const button = e.currentTarget;
-    restartAnimation(button, "spin");
-    burst(...centreOf(button), 10, ["🔀", "✨", "🌀", "💫"]);
-    for (const state of albums) {
-      if (!reduceMotion) {
-        state.box.classList.add("moving");
-        setTimeout(() => state.box.classList.remove("moving"), 1000);
-      }
-      shuffleInPlace(state.order);
-      scatter(state);
-      layout(state);
-    }
-  }
+  shuffleButton.addEventListener("click", (e) => {
+    if (!active) return;
+    restartAnimation(e.currentTarget, "spin");
+    burst(...centreOf(e.currentTarget), 10, ["🔀", "✨", "🌀", "💫", active.course.emoji]);
+    plate(active, true);
+  });
 
-  function surprise(e) {
-    const all = albums.flatMap((state) => state.photos.map((photo) => [state, photo]));
-    if (!all.length) return;
-    const button = e.currentTarget;
-    restartAnimation(button, "spin");
-    burst(...centreOf(button), 14, PARTY_EMOJI);
-    const [state, photo] = pick(all);
-    setTimeout(() => openViewer(state, state.photos.indexOf(photo)), reduceMotion ? 0 : 300);
-  }
-
-  document.getElementById("shuffle").addEventListener("click", reshuffle);
-  document.getElementById("surprise").addEventListener("click", surprise);
+  surpriseButton.addEventListener("click", (e) => {
+    if (!active || !active.photos.length) return;
+    restartAnimation(e.currentTarget, "spin");
+    burst(...centreOf(e.currentTarget), 14, PARTY_EMOJI);
+    const i = Math.floor(Math.random() * active.photos.length);
+    const state = active;
+    setTimeout(() => openViewer(state, i), reduceMotion ? 0 : 300);
+  });
 
   // Clicking empty space sprinkles a few hearts.
   document.addEventListener("click", (e) => {
@@ -379,6 +778,7 @@
   // ---------- lightbox ----------
 
   function openViewer(state, i) {
+    if (i < 0) return;
     current = state;
     index = i;
     const single = state.photos.length < 2;
@@ -393,7 +793,7 @@
       lbImg.style.width = lbImg.style.height = "";
       return;
     }
-    const small = innerWidth < 640;
+    const small = narrow();
     const roomW = innerWidth - (small ? 40 : 200);
     const roomH = innerHeight - (small ? 150 : 180);
     const largest = Math.min(1, 2000 / Math.max(photo.w, photo.h)); // web copies are at most 2000px
@@ -495,7 +895,7 @@
     if (!tracks || !tracks.length) return;
 
     const MUTE_KEY = "sayangku:music-off";
-    const player = document.querySelector(".player");
+    const player = $(".player");
     const record = player.querySelector(".record");
     const title = player.querySelector(".np-title");
     const audio = new Audio();
@@ -555,9 +955,39 @@
 
   // ---------- go ----------
 
-  borderText();
+  function setUp(data) {
+    const albums = (data.albums || []).filter((a) => a.photos && a.photos.length);
+    const bySlug = new Map(albums.map((a) => [slugify(a.name || ""), a]));
+    const list = [HOME, ...MENU];
+
+    // Folders that aren't on the menu still get a line at the bottom.
+    for (const album of albums) {
+      const slug = slugify(album.name || "");
+      if (!list.some((course) => folderSlugs(course).includes(slug))) {
+        list.push({ name: album.name, folder: album.name, emoji: "🥢", note: "", format: "collage", theme: "home" });
+      }
+    }
+
+    for (const course of list) {
+      const photos = folderSlugs(course).flatMap((slug) => bySlug.get(slug)?.photos || []);
+      const format = FORMATS[course.format] || FORMATS.collage;
+      courses.push({
+        course,
+        slug: slugOf(course),
+        format,
+        photos,
+        pool: format.pool ? format.pool(photos) : photos,
+        deck: [],
+        pos: 0,
+        pieces: new Map(),
+        relayout: null,
+      });
+    }
+  }
+
+  // Dress the page for the right course straight away, before the photos arrive.
+  applyTheme([HOME, ...MENU].find((c) => slugOf(c) === slugFromLocation()) || HOME);
   bouncyTitle();
-  floaties();
 
   fetch("photos.json", { cache: "no-cache" })
     .then((res) => {
@@ -565,14 +995,20 @@
       return res.json();
     })
     .then((data) => {
-      render(data);
+      setUp(data);
+      buildMenu();
+      const slug = slugFromLocation();
+      serve(slug, { scroll: slug !== "" && courses.some((s) => s.slug === slug) });
       setupMusic(data.music);
     })
-    .catch(() => {
-      showMessage(
-        "🙈",
-        "Couldn't load the photos",
-        "<code>photos.json</code> is made when the site is built. To preview on your computer, see the README."
-      );
+    .catch((error) => {
+      console.error(error);
+      courseHead.hidden = true;
+      const box = el("div", "message");
+      box.append(el("span", "big", "🙈"), el("strong", "", "Couldn't load the photos"));
+      const p = el("p");
+      p.innerHTML = "<code>photos.json</code> is made when the site is built. To preview on your computer, see the README.";
+      box.append(p);
+      gallery.replaceChildren(box);
     });
 })();
