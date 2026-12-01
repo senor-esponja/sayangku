@@ -187,6 +187,41 @@
 
   const captionOf = (photo) => photo.caption || shortDate(photo.date);
 
+  // Every frame takes the shape of its photo, snapped to the nearest standard print size,
+  // so nothing gets cropped hard (a tall phone photo gets a tall frame, and so on).
+  const PRINT_RATIOS = [9 / 16, 2 / 3, 3 / 4, 4 / 5, 1, 5 / 4, 4 / 3, 3 / 2, 16 / 9];
+  function ratioOf(photo) {
+    const real = photo && photo.w && photo.h ? photo.w / photo.h : 3 / 4;
+    const off = (r) => Math.abs(Math.log(r / real));
+    return PRINT_RATIOS.reduce((best, r) => (off(r) < off(best) ? r : best));
+  }
+  function shapeOf(photo) {
+    const r = ratioOf(photo);
+    return r < 0.95 ? "portrait" : r > 1.05 ? "landscape" : "square";
+  }
+
+  // Split photos into rows that each fill about `maxWidth` px.
+  function packRows(photos, maxWidth, widthOf) {
+    const rows = [];
+    let row = [];
+    let used = 0;
+    for (const photo of photos) {
+      const w = widthOf(photo);
+      if (row.length && used + w > maxWidth) {
+        rows.push(row);
+        row = [];
+        used = 0;
+      }
+      row.push(photo);
+      used += w;
+    }
+    if (row.length) rows.push(row);
+    return rows;
+  }
+
+  // Like shapes next to each other (portraits together, landscapes together).
+  const byShape = (set) => [...set].sort((a, b) => ratioOf(a) - ratioOf(b));
+
   function restartAnimation(node, className) {
     node.classList.remove(className);
     void node.offsetWidth; // force a reflow so the animation plays again
@@ -432,6 +467,8 @@
       }
 
       const set = deal(state);
+      state.set = set;
+      state.drawnWidth = gallery.clientWidth;
       state.format.render(gallery, set, state);
 
       const more = state.pool.length > set.length;
@@ -463,9 +500,10 @@
 
   // A photo you can click to open in the viewer.
   function photoButton(photo, state, i, className) {
-    const button = el("button", `photo ${className}`);
+    const button = el("button", `photo ${className} ${shapeOf(photo)}`);
     button.type = "button";
     button.style.setProperty("--i", i);
+    button.style.setProperty("--ratio", ratioOf(photo).toFixed(4));
     button.classList.toggle("fav", favourites.has(photo.src));
     const label = captionOf(photo);
     button.setAttribute("aria-label", label ? `Open photo: ${label}` : `Open photo ${i + 1}`);
@@ -576,7 +614,7 @@
   // osaka: photo-booth strips, three shots each
   function renderStrips(stage, set, state) {
     const wrap = el("div", "strips");
-    chunk(set, 3).forEach((group, s) => {
+    chunk(byShape(set), 3).forEach((group, s) => {
       const strip = el("div", "strip");
       strip.style.setProperty("--i", s);
       strip.style.setProperty("--tilt", `${rand(-5, 5).toFixed(1)}deg`);
@@ -592,17 +630,29 @@
   // family malaysia: polaroids pegged on a washing line
   function renderClothesline(stage, set, state) {
     const wrap = el("div", "clothesline");
-    const perLine = narrow() ? 3 : 5;
-    chunk(set, perLine).forEach((group, l) => {
+    const W = stage.clientWidth;
+    const h = clamp(W * 0.17, 96, 210); // photo height; widths follow each photo's shape
+    wrap.style.setProperty("--h", `${h}px`);
+    const widthOf = (photo) => h * ratioOf(photo) + 18; // + polaroid border
+    const gap = narrow() ? 14 : 26;
+
+    let i = 0;
+    packRows(set, W, (photo) => widthOf(photo) + gap).forEach((group) => {
       const line = el("div", "line");
       line.insertAdjacentHTML(
         "afterbegin",
         '<svg class="rope" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q50 44 100 4"/></svg>'
       );
+      // With space-around, each polaroid gets equal room either side; work out
+      // where its peg lands along the rope so it hangs on the line.
+      const widths = group.map(widthOf);
+      const margin = Math.max(0, W - widths.reduce((a, b) => a + b, 0)) / (2 * group.length);
+      let x = 0;
       group.forEach((photo, j) => {
-        const polaroid = photoButton(photo, state, l * perLine + j, "polaroid");
+        const polaroid = photoButton(photo, state, i++, "polaroid");
         polaroid.append(el("span", "polaroid-caption", captionOf(photo) || " "));
-        const t = (j + 0.5) / group.length; // where along the rope it hangs
+        const t = clamp((x + margin + widths[j] / 2) / W, 0, 1);
+        x += widths[j] + margin * 2;
         polaroid.style.setProperty("--sag", `${(4 + 80 * t * (1 - t)).toFixed(1)}px`);
         polaroid.style.setProperty("--tilt", `${rand(-6, 6).toFixed(1)}deg`);
         line.append(polaroid);
@@ -633,7 +683,11 @@
   function renderStickers(stage, set, state) {
     const sheet = el("div", "sticker-sheet");
     set.forEach((photo, i) => {
-      const sticker = photoButton(photo, state, i, `decal ${pick(STICKER_SHAPES)}`);
+      // round shapes for square photos; tall photos get arches and tall rounded cards,
+      // wide photos get pill-shaped stickers that span two spaces
+      const shape = shapeOf(photo);
+      const cut = shape === "square" ? pick(STICKER_SHAPES) : shape === "portrait" ? pick(["arch", "squircle"]) : "pill";
+      const sticker = photoButton(photo, state, i, `decal ${cut}`);
       sticker.style.setProperty("--tilt", `${rand(-12, 12).toFixed(1)}deg`);
       sticker.style.setProperty("--nx", `${rand(-8, 8).toFixed(0)}px`);
       sticker.style.setProperty("--ny", `${rand(-8, 8).toFixed(0)}px`);
@@ -645,16 +699,18 @@
   // jija: strips of 35mm film
   function renderFilm(stage, set, state) {
     const wrap = el("div", "film");
-    const perStrip = narrow() ? 2 : 4;
+    const W = stage.clientWidth;
+    const h = clamp(W * 0.22, 120, 250); // frame height; widths follow each photo's shape
+    wrap.style.setProperty("--h", `${h}px`);
     let frameNo = Math.floor(rand(1, 20));
-    chunk(set, perStrip).forEach((group, s) => {
+    let i = 0;
+    packRows(byShape(set), W - 32, (photo) => h * ratioOf(photo) + 12).forEach((group, s) => {
       const strip = el("div", "filmstrip");
       strip.style.setProperty("--i", s);
-      strip.style.setProperty("--cols", perStrip);
       strip.style.setProperty("--tilt", `${((s % 2 ? 1 : -1) * rand(0.4, 1.4)).toFixed(2)}deg`);
       strip.append(el("span", "film-label", state.course.label || state.course.name.toUpperCase()));
-      group.forEach((photo, j) => {
-        const frame = photoButton(photo, state, s * perStrip + j, "negative");
+      group.forEach((photo) => {
+        const frame = photoButton(photo, state, i++, "negative");
         frame.dataset.n = `${frameNo}  ▸ ${frameNo}A`;
         frameNo++;
         strip.append(frame);
@@ -678,6 +734,7 @@
 
     const greeting = el("div", "greeting");
     const card = el("div", "gcard");
+    card.style.setProperty("--ratio", ratioOf(inside || front).toFixed(4)); // the card takes the inside photo's shape
 
     const right = el("div", "g-page g-inside");
     if (inside) right.append(photoButton(inside, state, 1, "g-photo"));
@@ -745,10 +802,23 @@
     },
   };
 
+  // On resize: the collage just moves its pieces; the other layouts re-pack the same
+  // photos into rows for the new width (without replaying their entrance).
   let resizeTimer;
   addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => active?.relayout?.(), 150);
+    resizeTimer = setTimeout(() => {
+      const state = active;
+      if (!state || !state.set) return;
+      if (state.relayout) return state.relayout();
+      if (Math.abs(gallery.clientWidth - state.drawnWidth) < 40) return;
+      state.drawnWidth = gallery.clientWidth;
+      gallery.classList.add("settled");
+      gallery.replaceChildren();
+      state.pieces = new Map();
+      state.format.render(gallery, state.set, state);
+      requestAnimationFrame(() => requestAnimationFrame(() => gallery.classList.remove("settled")));
+    }, 150);
   });
 
   // ---------- toolbar ----------

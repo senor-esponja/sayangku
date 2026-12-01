@@ -481,6 +481,9 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 /* the old plate is cleared away before the next one arrives */
 .stage.clearing > * { animation: clear 0.32s ease forwards; }
 
+/* re-packed after a resize: no entrance animations */
+.stage.settled * { animation: none !important; }
+
 @keyframes clear { to { opacity: 0; transform: translateY(16px) scale(0.97); } }
 
 .photo {
@@ -691,7 +694,7 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
   from { opacity: 0; transform: translateY(-140px) rotate(calc(var(--tilt) * -3)); }
 }
 
-.booth .frame { aspect-ratio: 4 / 5; background: #eee; }
+.booth .frame { aspect-ratio: var(--ratio, 0.8); background: #eee; }
 .booth img { filter: saturate(1.15) contrast(1.04) brightness(1.03); }
 .booth:hover img { transform: scale(1.08); }
 
@@ -712,7 +715,6 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
   display: flex;
   justify-content: space-around;
   align-items: flex-start;
-  min-height: 220px;
 }
 
 .line + .line { margin-top: 36px; }
@@ -729,8 +731,10 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 
 .rope path { fill: none; stroke: var(--fg); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
+/* Instax-style: tall photos get a tall print, wide ones a wide print */
 .polaroid {
-  width: clamp(104px, 15vw, 190px);
+  flex: none;
+  width: calc(var(--h, 170px) * var(--ratio, 1) + 18px);
   margin-top: var(--sag, 0px);
   padding: 9px 9px 0;
   background: #fff;
@@ -769,7 +773,7 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
   85% { transform: rotate(calc(var(--tilt) + 2deg)); }
 }
 
-.polaroid .frame { aspect-ratio: 1; background: #eee; }
+.polaroid .frame { aspect-ratio: var(--ratio, 1); background: #eee; }
 
 .polaroid-caption {
   display: block;
@@ -785,13 +789,17 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 /* ---------- format: airmail postcards (jakarta) ---------- */
 
 .postcards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  --h: clamp(150px, 21vw, 250px); /* photo height; cards are as wide as their photo's shape */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
   gap: clamp(26px, 4vw, 40px) clamp(20px, 3vw, 32px);
   padding: 24px clamp(0px, 2vw, 20px) 30px;
 }
 
 .postcard {
+  width: min(100%, calc(var(--h) * var(--ratio, 1.5) + 40px));
   padding: 12px 12px 0;
   border: 8px solid transparent;
   background:
@@ -809,7 +817,7 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
   from { opacity: 0; transform: translateY(60px) rotate(calc(var(--tilt) * -4)); }
 }
 
-.postcard .frame { aspect-ratio: 3 / 2; background: #eee; }
+.postcard .frame { aspect-ratio: var(--ratio, 1.5); background: #eee; }
 
 .postcard-foot {
   display: block;
@@ -887,6 +895,8 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 .sticker-sheet {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(40%, 150px), 1fr));
+  grid-auto-flow: dense;
+  align-items: center;
   gap: clamp(16px, 3vw, 32px);
   padding: clamp(20px, 4vw, 44px);
   border-radius: 28px;
@@ -912,11 +922,13 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 
 @keyframes pop { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } }
 
-.decal .frame { aspect-ratio: 1; border: 7px solid #fff; background: #fff; }
+.decal .frame { aspect-ratio: var(--ratio, 1); border: 7px solid #fff; background: #fff; }
+.decal.landscape { grid-column: span 2; }
 .decal.circle .frame   { border-radius: 50%; }
-.decal.squircle .frame { border-radius: 28%; }
+.decal.squircle .frame { border-radius: 22% / calc(22% * var(--ratio, 1)); }
 .decal.blob .frame     { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
-.decal.arch .frame     { border-radius: 999px 999px 18px 18px; aspect-ratio: 4 / 5; }
+.decal.arch .frame     { border-radius: 999px 999px 18px 18px; }
+.decal.pill .frame     { border-radius: 999px; }
 
 /* ---------- format: 35mm film (jija) ---------- */
 
@@ -929,8 +941,7 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 
 .filmstrip {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), 1fr);
+  display: flex;
   gap: 12px;
   padding: 38px 16px 40px;
   background: linear-gradient(#3b2410, #2a190a);
@@ -968,7 +979,9 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
   letter-spacing: 0.3em;
 }
 
-.negative .frame { aspect-ratio: 3 / 2; background: #111; outline: 1px solid rgba(0, 0, 0, 0.5); }
+/* frames are all the same height; each is as wide as its photo's shape */
+.negative { flex: none; height: var(--h, 200px); width: calc(var(--h, 200px) * var(--ratio, 1.5)); }
+.negative .frame { height: 100%; background: #111; outline: 1px solid rgba(0, 0, 0, 0.5); }
 .negative img { filter: sepia(0.2) saturate(1.1) contrast(1.05); }
 .negative:hover img { transform: scale(1.06); filter: none; }
 
@@ -998,7 +1011,7 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
   --w: min(42vw, 330px);
   position: relative;
   width: var(--w);
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--ratio, 0.75);
   transform-style: preserve-3d;
   transition: transform 1s cubic-bezier(0.6, 0.05, 0.3, 1);
   animation: card-in 0.8s var(--spring) backwards;
@@ -1081,6 +1094,7 @@ body[data-theme="mommy"] .course-name { font: 700 clamp(3rem, 10vw, 6rem)/0.95 v
 .g-toggle { font-size: 0.75rem; }
 
 .card-extras {
+  --h: clamp(120px, 17vw, 200px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
